@@ -75,5 +75,34 @@ const loginUser = (req, res) => {
     });
   });
 };
+const createUser = (req, res) => {
+  const { name, email, password, role } = req.body;
 
-module.exports = { registerUser, loginUser };
+  if (!name || !email || !password) {
+    return res.status(400).json({ message: "Please provide all required fields" });
+  }
+  if (!["admin", "employee"].includes(role)) {
+    return res.status(400).json({ message: "Role must be admin or employee" });
+  }
+  if (typeof password !== "string" || password.length < 6) {
+    return res.status(400).json({ message: "Password must be at least 6 characters" });
+  }
+
+  bcrypt.hash(password, 10, (err, hashedPassword) => {
+    if (err) return res.status(500).json({ message: "Error hashing password" });
+
+    const sql = "INSERT INTO users (name, email, password, role) VALUES (?, ?, ?, ?)";
+    connection.query(sql, [name, email, hashedPassword, role], (error) => {
+      if (error) {
+        if (error.code === "ER_DUP_ENTRY") {
+          return res.status(409).json({ message: "Email already registered" });
+        }
+        console.error(error);
+        return res.status(500).json({ message: "Database error" });
+      }
+      res.status(201).json({ message: `${role} created successfully` });
+    });
+  });
+};
+
+module.exports = { registerUser, loginUser, createUser };
