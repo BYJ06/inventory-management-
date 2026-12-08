@@ -1,2 +1,2 @@
-const appName= "Inventory Control System"
+const appName="Inventory and Stock management System"
 module.exports=appName
